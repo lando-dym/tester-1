@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Notes</title>
+<style>
+* { box-sizing: border-box; margin:0; padding:0; }
+body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    height: 100vh;
+    background-color: #fff;
+    color: #000;
+    overflow: hidden;
+}
+
+/* Top-left sidebar toggle */
+#sidebarToggle {
+    position: absolute;
+    top:5px;
+    left:5px;
+    width:30px;
+    height:30px;
+    background:#000;
+    color:#fff;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    cursor:pointer;
+    z-index:2000;
+    border-radius:4px;
+}
+#sidebarToggle:hover { background:#333; }
+
+/* Top bar buttons */
+#topbar {
+    position: absolute;
+    top:10px;
+    right:10px;
+    display:flex;
+    gap:10px;
+    z-index:1000;
+}
+#signup {
+    background:#fff; color:#000; border:2px solid #000;
+    padding:6px 12px;
+    border-radius:5px;
+    font-size:12px;
+    text-decoration:none;
+    text-align:center;
+    cursor:pointer;
+    transition: all 0.2s;
+}
+#signup:hover { background:#f0f0f0; }
+
+#login {
+    background:#000; color:#fff; border:2px solid #fff;
+    padding:6px 12px;
+    border-radius:5px;
+    font-size:12px;
+    text-decoration:none;
+    text-align:center;
+    cursor:pointer;
+    transition: all 0.2s;
+}
+#login:hover { background:#333; }
+
+/* Sidebar */
+#sidebar {
+    width: 200px;
+    border-right: 1px solid #ddd;
+    display: flex;
+    flex-direction: column;
+    background-color: #fff;
+    position: relative;
+    padding-top:10px;
+    transition: transform 0.3s ease;
+}
+#sidebar.hoverHide { transform: translateX(-180px); }
+#sidebar h2 {
+    padding: 20px;
+    font-size: 20px;
+    font-weight: 600;
+    text-align: center;
+    border-bottom: 1px solid #ddd;
+}
+#noteList {
+    flex:1;
+    overflow-y:auto;
+}
+.note-item {
+    padding: 15px 20px;
+    cursor:pointer;
+    border-left:4px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+}
+.note-item.active { background:#f0f0f0; border-left:4px solid #000; }
+#addNoteBtn {
+    padding: 15px;
+    border: none;
+    background-color: #000;
+    color: #fff;
+    cursor:pointer;
+    font-size:16px;
+    text-align:center;
+}
+#addNoteBtn:hover { background-color: #333; }
+
+/* Editor */
+#editor { 
+    flex:1; 
+    display:flex; 
+    flex-direction:column; 
+    background:#fff; 
+    position:relative; 
+    justify-content:center; 
+    align-items:center; 
+}
+
+/* keep content centered */
+#editorInner {
+    width: 80%;
+    max-width: 800px;
+    display: flex;
+    flex-direction: column;
+    flex:1;
+    margin:auto;
+}
+
+#editorHeader { 
+    padding:20px; 
+    font-size:20px; 
+    display:flex; 
+    flex-direction: column;
+    position: relative;
+    border-bottom: 1px solid #ccc;
+}
+#noteTitle {
+    flex:1;
+    font-size:22px;
+    border:none;
+    outline:none;
+    background:transparent;
+    color:#000;
+    font-weight: 600;
+}
+#noteContent { 
+    flex:1; 
+    padding:20px; 
+    font-size:16px; 
+    border:none; 
+    outline:none; 
+    resize:none; 
+    background:#fff; 
+    color:#000; 
+    font-family: Arial; 
+    width: 100%;
+}
+
+/* Sidebar Context Menu */
+#contextMenu {
+    position:absolute;
+    background:#fff;
+    box-shadow:0 4px 15px rgba(0,0,0,0.2);
+    display:none;
+    z-index:10000;
+    border-radius:5px;
+    font-size:10px;
+    min-width:180px;
+}
+#contextMenu div {
+    padding:10px 18px;
+    cursor:pointer;
+    transition: background 0.2s;
+    color:#000;
+}
+#contextMenu div:hover { background:#f0f0f0; }
+
+/* Editor Right-click Menu */
+#editorContextMenu {
+    position:absolute;
+    background:#fff;
+    box-shadow:0 4px 15px rgba(0,0,0,0.2);
+    display:none;
+    z-index:10000;
+    border-radius:5px;
+    font-size:10px;
+    min-width:180px;
+}
+#editorContextMenu div {
+    padding:10px 18px;
+    cursor:pointer;
+    transition: background 0.2s;
+    color:#000;
+}
+#editorContextMenu div:hover { background:#f0f0f0; }
+
+/* Floating message for no selection */
+#floatMsg {
+    position:absolute;
+    background:#000;
+    color:#fff;
+    padding:5px 10px;
+    border-radius:5px;
+    font-size:12px;
+    display:none;
+    z-index:100000;
+    pointer-events:none;
+}
+
+/* Placeholder message */
+#placeholderMsg {
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform: translate(-50%, -50%);
+    font-size:32px;
+    font-weight:600;
+    color:#999;
+    text-align:center;
+    pointer-events:none;
+}
+
+/* Popup box */
+#popupBox {
+    position: absolute;
+    width: 400px;
+    height: 300px;
+    background: #fff;
+    border: 2px solid #000;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    display: none;
+    z-index: 10001;
+    border-radius: 6px;
+    overflow: hidden;
+}
+#popupBox iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+#popupClose {
+    position: absolute;
+    top: 2px;
+    right: 5px;
+    background: #000;
+    color: #fff;
+    border: none;
+    padding: 2px 6px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    z-index: 10002;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar { width:8px; }
+::-webkit-scrollbar-thumb { background:#ccc; border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background:#999; }
+
+/* Formatting Menu (horizontal) */
+#formatMenu button {
+    background:#fff;
+    color:#000;
+    border:1px solid #000;
+    margin-right:5px;
+    padding:5px 8px;
+    cursor:pointer;
+    border-radius:3px;
+    font-weight:bold;
+}
+#formatMenu button:hover { background:#f0f0f0; }
+
+</style>
+<body>
+<!-- Sidebar toggle -->
+<div id="sidebarToggle">&#9776;</div>
+
+<!-- Top-right buttons -->
+<div id="topbar">
+    <a href="signup.html" id="signup">Sign Up</a>
+    <a href="login.html" id="login">Log In</a>
+</div>
+
+<!-- Sidebar -->
+<div id="sidebar">
+    <h2>My Notes</h2>
+    <div id="noteList"></div>
+    <button id="addNoteBtn">+ Add Note</button>
+</div>
+
+<!-- Editor -->
+<div id="editor">
+    <div id="editorInner">
+        <div id="editorHeader">
+            <input type="text" id="noteTitle" placeholder="" readonly>
+        </div>
+        <textarea id="noteContent" placeholder="Your note will appear here..." contenteditable="true" readonly></textarea>
+    </div>
+
+    <!-- Placeholder message -->
+    <div id="placeholderMsg">Please select a note</div>
+</div>
+
+<!-- Floating message for editor actions -->
+<div id="floatMsg"></div>
+
+<!-- Sidebar Right-click Menu -->
+<div id="contextMenu">
+    <div id="renameNote">Rename Note</div>
+    <div id="deleteNote">Delete Note</div>
+</div>
+
+<!-- Editor Right-click Menu (your original style) -->
+<div id="editorContextMenu">
+    <div id="copyText">Copy</div>
+    <div id="pasteText">Paste</div>
+    <div id="translateText">Translate</div>
+    <div id="defineText">Definition</div>
+</div>
+
+<!-- Popup box -->
+<div id="popupBox">
+    <button id="popupClose">X</button>
+    <iframe id="popupFrame"></iframe>
+</div>
+
+<!-- Formatting Menu (double left-click) -->
+<div id="formatMenu" style="display:none; position:absolute; background:#fff; border-radius:5px; box-shadow:0 4px 15px rgba(0,0,0,0.2); font-size:12px; padding:5px; white-space:nowrap; z-index:10000; flex-direction:row;">
+    <button id="boldText">B</button>
+    <button id="italicText">I</button>
+    <button id="underlineText">U</button>
+    <button id="fontSelect">Font</button>
+    <button id="textColor">Color</button>
+</div>
+<script>
+let notes = JSON.parse(localStorage.getItem('myNotes')) || [];
+let activeNoteIndex = null;
+
+const noteList = document.getElementById('noteList');
+const noteContent = document.getElementById('noteContent');
+const noteTitle = document.getElementById('noteTitle');
+const placeholderMsg = document.getElementById('placeholderMsg');
+const addNoteBtn = document.getElementById('addNoteBtn');
+const contextMenu = document.getElementById('contextMenu');
+const renameNote = document.getElementById('renameNote');
+const deleteNote = document.getElementById('deleteNote');
+const editorContextMenu = document.getElementById('editorContextMenu');
+const sidebar = document.getElementById('sidebar');
+const sidebarToggle = document.getElementById('sidebarToggle');
+const floatMsg = document.getElementById('floatMsg');
+const formatMenu = document.getElementById('formatMenu');
+
+let popupBox = document.getElementById("popupBox");
+let popupFrame = document.getElementById("popupFrame");
+let popupClose = document.getElementById("popupClose");
+
+let contextNoteIndex=null;
+let lastClickX = 0, lastClickY = 0;
+
+// --- Save notes ---
+function saveNotes(){ localStorage.setItem('myNotes', JSON.stringify(notes)); }
+
+// --- Render Notes ---
+function renderNotes(){
+    noteList.innerHTML='';
+    notes.forEach((note,index)=>{
+        const div = document.createElement('div');
+        div.className='note-item';
+        if(index===activeNoteIndex) div.classList.add('active');
+        div.textContent=note.title || 'Untitled Note';
+
+        div.addEventListener('contextmenu',(e)=>{
+            e.preventDefault();
+            contextNoteIndex=index;
+            // Smart positioning
+            const menuHeight = contextMenu.offsetHeight || 100;
+            const menuWidth = contextMenu.offsetWidth || 180;
+            let posX = e.pageX;
+            let posY = (e.pageY > window.innerHeight/2) ? e.pageY - menuHeight - 5 : e.pageY + 5;
+            if(posX + menuWidth > window.innerWidth) posX = window.innerWidth - menuWidth - 5;
+            contextMenu.style.top = posY + 'px';
+            contextMenu.style.left = posX + 'px';
+            contextMenu.style.display='block';
+        });
+
+        div.onclick=()=>selectNote(index);
+        noteList.appendChild(div);
+    });
+    placeholderMsg.style.display = activeNoteIndex===null ? 'block' : 'none';
+}
+
+// --- Select note ---
+function selectNote(index){
+    activeNoteIndex=index;
+    renderNotes();
+    noteContent.readOnly=false;
+    noteTitle.readOnly=false;
+    noteContent.value=notes[index].content;
+    noteTitle.value=notes[index].title || 'Untitled Note';
+}
+
+// --- Sidebar toggle ---
+sidebarToggle.onclick = () => { sidebar.classList.toggle('hoverHide'); }
+
+// --- Add Note ---
+addNoteBtn.onclick=()=>{
+    const newNote={title:'Untitled Note',content:''};
+    notes.push(newNote);
+    activeNoteIndex=notes.length-1;
+    renderNotes();
+    selectNote(activeNoteIndex);
+    saveNotes();
+}
+
+// --- Update title & content ---
+noteTitle.addEventListener('input',()=>{
+    if(activeNoteIndex!==null){
+        notes[activeNoteIndex].title=noteTitle.value;
+        renderNotes();
+        saveNotes();
+    }
+});
+noteContent.addEventListener('input',()=>{
+    if(activeNoteIndex!==null){
+        notes[activeNoteIndex].content=noteContent.value;
+        saveNotes();
+    }
+});
+
+// --- Track last click for editor context menu ---
+document.getElementById('editor').addEventListener('contextmenu', (e)=>{
+    e.preventDefault();
+    lastClickX = e.pageX;
+    lastClickY = e.pageY;
+
+    const menu = editorContextMenu;
+    const menuWidth = menu.offsetWidth || 180;
+    const menuHeight = menu.offsetHeight || 100;
+    let posX = e.pageX;
+    let posY = (e.pageY > window.innerHeight/2) ? e.pageY - menuHeight - 5 : e.pageY + 5;
+    if(posX + menuWidth > window.innerWidth) posX = window.innerWidth - menuWidth - 5;
+
+    menu.style.top = posY + 'px';
+    menu.style.left = posX + 'px';
+    menu.style.display='block';
+});
+
+// --- Context menu close ---
+document.addEventListener('click',()=>{
+    contextMenu.style.display='none';
+    editorContextMenu.style.display='none';
+    formatMenu.style.display='none';
+    floatMsg.style.display='none';
+});
+
+// --- Delete / Rename Notes ---
+deleteNote.onclick=()=>{
+    if(contextNoteIndex!==null){
+        if(confirm('Delete this note?')){
+            notes.splice(contextNoteIndex,1);
+            activeNoteIndex=null;
+            noteContent.value='';
+            noteTitle.value='';
+            noteContent.readOnly=true;
+            noteTitle.readOnly=true;
+            renderNotes();
+            saveNotes();
+        }
+    }
+}
+renameNote.onclick=()=>{
+    if(contextNoteIndex!==null){
+        const newTitle = prompt('Enter new note title:', notes[contextNoteIndex].title);
+        if(newTitle!==null){
+            notes[contextNoteIndex].title=newTitle;
+            if(contextNoteIndex===activeNoteIndex) noteTitle.value=newTitle;
+            renderNotes();
+            saveNotes();
+        }
+    }
+}
+
+// --- Floating message ---
+function showFloatMessage(msg, x, y){
+    floatMsg.textContent=msg;
+    floatMsg.style.top=(y+10)+'px';
+    floatMsg.style.left=(x+10)+'px';
+    floatMsg.style.display='block';
+    setTimeout(()=>{ floatMsg.style.display='none'; },1500);
+}
+
+// --- Editor functions ---
+function getSelectedText(){ return noteContent.value.substring(noteContent.selectionStart, noteContent.selectionEnd); }
+
+// --- Clipboard actions ---
+document.getElementById('copyText').onclick = (e)=>{
+    const text = getSelectedText();
+    if(!text) { showFloatMessage('Please select the words to copy', lastClickX, lastClickY); return; }
+    navigator.clipboard.writeText(text);
+    editorContextMenu.style.display='none';
+};
+document.getElementById('pasteText').onclick = async (e)=>{
+    const paste = await navigator.clipboard.readText();
+    const start = noteContent.selectionStart;
+    const end = noteContent.selectionEnd;
+    noteContent.value = noteContent.value.slice(0,start) + paste + noteContent.value.slice(end);
+    editorContextMenu.style.display='none';
+    saveNotes();
+};
+
+// --- Translate & Define ---
+document.getElementById('translateText').onclick = ()=>{
+    const text = getSelectedText();
+    if(!text){ showFloatMessage('Please select text to translate', lastClickX, lastClickY); return; }
+    window.open(`https://translate.google.com/?sl=auto&tl=en&text=${encodeURIComponent(text)}&op=translate`,'_blank');
+    editorContextMenu.style.display='none';
+};
+document.getElementById('defineText').onclick = ()=>{
+    const text = getSelectedText();
+    if(!text){ showFloatMessage('Please select text to define', lastClickX, lastClickY); return; }
+    window.open(`https://www.google.com/search?q=define+${encodeURIComponent(text)}`,'_blank');
+    editorContextMenu.style.display='none';
+};
+
+// --- Double left-click formatting menu ---
+let lastLeftClickTime = 0;
+editor.addEventListener('mousedown', (e)=>{
+    if(e.button === 0){ // left-click
+        const now = Date.now();
+        if(now - lastLeftClickTime < 400){ // double left-click
+            const selection = getSelectedText();
+            if(!selection) return;
+            const menuWidth = formatMenu.offsetWidth || 220;
+            const menuHeight = formatMenu.offsetHeight || 40;
+            let posX = e.pageX;
+            let posY = (e.pageY > window.innerHeight/2) ? e.pageY - menuHeight - 5 : e.pageY + 5;
+            if(posX + menuWidth > window.innerWidth) posX = window.innerWidth - menuWidth - 5;
+            formatMenu.style.top = posY + 'px';
+            formatMenu.style.left = posX + 'px';
+            formatMenu.style.display='flex';
+        }
+        lastLeftClickTime = now;
+    }
+});
+
+// --- Formatting actions ---
+document.getElementById('boldText').onclick = ()=>{ document.execCommand('bold'); formatMenu.style.display='none'; };
+document.getElementById('italicText').onclick = ()=>{ document.execCommand('italic'); formatMenu.style.display='none'; };
+document.getElementById('underlineText').onclick = ()=>{ document.execCommand('underline'); formatMenu.style.display='none'; };
+document.getElementById('fontSelect').onclick = ()=>{
+    const font = prompt('Enter font family:','Arial');
+    if(font) document.execCommand('fontName', false, font);
+    formatMenu.style.display='none';
+};
+document.getElementById('textColor').onclick = ()=>{
+    const color = prompt('Enter color name or hex','black');
+    if(color) document.execCommand('foreColor', false, color);
+    formatMenu.style.display='none';
+};
+
+// --- Close popup ---
+popupClose.onclick = ()=>{
+    popupBox.style.display='none';
+    popupFrame.src = '';
+};
+
+// --- Disable sidebar right click on note items ---
+document.addEventListener('contextmenu',(e)=>{
+    if(e.target.classList.contains('note-item')) e.preventDefault();
+});
+
+// --- Initialize ---
+sidebar.classList.remove('hoverHide'); // sidebar open on load
+noteContent.readOnly=true; 
+noteTitle.readOnly=true;
+renderNotes();
+</script>

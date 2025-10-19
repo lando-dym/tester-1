@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign Up</title>
+<style>
+body {
+    margin:0;
+    padding:0;
+    font-family: Arial, sans-serif;
+    background-color:#fff;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    position:relative;
+}
+
+/* Centered rectangle box */
+#signupBox {
+    background:#fff;
+    border:1px solid #000;
+    padding:30px 40px;
+    border-radius:8px;
+    width:320px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.2);
+}
+
+#signupBox h2 {
+    text-align:center;
+    margin-bottom:20px;
+    font-size:20px;
+    font-weight:normal;
+}
+
+.input-group {
+    margin-bottom:15px;
+}
+.input-group label {
+    display:block;
+    font-size:12px;
+    margin-bottom:4px;
+}
+.input-group input {
+    width:100%;
+    padding:8px;
+    font-size:12px;
+    border:1px solid #ccc;
+    border-radius:4px;
+    outline:none;
+}
+
+/* Show password */
+#showPassword {
+    margin-top:5px;
+    font-size:12px;
+    cursor:pointer;
+    display:inline-block;
+    user-select:none;
+}
+
+/* Buttons */
+.button {
+    display:inline-block;
+    padding:6px 12px;
+    font-size:12px;
+    text-align:center;
+    text-decoration:none;
+    border-radius:5px;
+    background:#000;
+    color:#fff;
+    border:1px solid #fff;
+    margin-top:10px;
+    cursor:pointer;
+    transition: all 0.2s;
+}
+.button:hover { background:#333; }
+
+/* Bottom-left button */
+#returnBtn {
+    position:absolute;
+    bottom:20px;
+    left:20px;
+}
+</style>
+</head>
+<body>
+
+<div id="signupBox">
+    <h2>Create Account</h2>
+    <div class="input-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter username">
+    </div>
+    <div class="input-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="example@gmail.com">
+    </div>
+    <div class="input-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter password">
+        <span id="showPassword">Show Password</span>
+    </div>
+    <button class="button" id="signupBtn">Sign Up</button>
+</div>
+
+<a href="index.html" class="button" id="returnBtn">Return</a>
+
+<!-- Firebase and Signup Logic -->
+<script type="module">
+  // Firebase imports
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-analytics.js";
+  import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-auth.js";
+  import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore.js";
+
+  // Firebase config
+  const firebaseConfig = {
+    apiKey: "AIzaSyBLg8agVZ7jNwAgHVD7ReOZ3v9vrXSiPNo",
+    authDomain: "notes-801c4.firebaseapp.com",
+    projectId: "notes-801c4",
+    storageBucket: "notes-801c4.firebasestorage.app",
+    messagingSenderId: "370674631780",
+    appId: "1:370674631780:web:e83c0988126ad4910b0b71",
+    measurementId: "G-XNKW7VBP8C"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Show/hide password
+  const passwordInput = document.getElementById('password');
+  const showPassword = document.getElementById('showPassword');
+  showPassword.addEventListener('click', () => {
+      if(passwordInput.type==='password'){
+          passwordInput.type='text';
+          showPassword.textContent='Hide Password';
+      } else {
+          passwordInput.type='password';
+          showPassword.textContent='Show Password';
+      }
+  });
+
+  // Signup button
+  const signupBtn = document.getElementById('signupBtn');
+  signupBtn.addEventListener('click', async () => {
+      const username = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = passwordInput.value.trim();
+
+      if(!username || !email || !password){
+          alert('Please fill in all fields.');
+          return;
+      }
+
+      try {
+          // Create Firebase Auth user
+          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+          const user = userCredential.user;
+
+          // Store additional info in Firestore
+          await setDoc(doc(db, "users", user.uid), {
+              username: username,
+              email: email,
+              createdAt: serverTimestamp()
+          });
+
+          alert('Account created successfully!');
+      } catch (error) {
+          alert(error.message);
+      }
+  });
+</script>
+
+</body>
+</html>
