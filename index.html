@@ -43,11 +43,9 @@ body {
     background-color: #fff;
     position: relative;
     padding-top:10px;
-    transition: transform 0.3s ease;
+    transition: transform 0.3s ease, margin-left 0.3s ease;
 }
-#sidebar.hoverHide { transform: translateX(-180px); }
-/* Sidebar appears on hover */
-#sidebar:hover { transform: translateX(0); transition: transform 0.3s ease; }
+#sidebar.hoverHide { transform: translateX(-100%); margin-left: -201px; }
 
 #sidebar h2 {
     padding: 20px;
