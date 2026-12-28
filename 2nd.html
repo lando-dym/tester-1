@@ -295,6 +295,23 @@ body{
   border:1px solid rgba(255,255,255,0.7); border-radius:12px;
   box-shadow:0 14px 34px rgba(8,18,40,0.16), inset 0 1px 0 rgba(255,255,255,0.85);
 }
+
+/* Performance pass: no live blur, lighter shadows; menus above sidebar */
+body{background:linear-gradient(180deg,#eef3fb,#e6edf7)}
+#sidebar{
+  background:rgba(248,251,255,0.92);
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  box-shadow:0 8px 24px rgba(8,18,40,0.10);
+  will-change:auto;
+}
+#sidebarToggle{backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 4px 12px rgba(8,18,40,0.16)}
+#editorInner{
+  background:rgba(255,255,255,0.88);
+  box-shadow:0 10px 28px rgba(8,18,40,0.08);
+}
+#contextMenu,#editorMenu{z-index:3000}
+#popupBox{z-index:3100}
+.note-item{transition:none}
 </style>
 <body>
 <!-- Sidebar toggle -->
